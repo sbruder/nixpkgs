@@ -78,34 +78,24 @@ let
 in
 stdenv.mkDerivation rec {
   pname = "audacity";
-  # nixpkgs-update: no auto update
-  # Humans too! Let's wait to see how the situation with
-  # https://github.com/audacity/audacity/issues/1213 develops before
-  # pulling any updates that are subject to this privacy policy. We
-  # may wish to switch to a fork, but at the time of writing
-  # (2021-07-05) it's too early to tell how well any of the forks will
-  # be maintained.
-  version = "3.0.2";
+  version = "3.1.2";
 
   src = fetchFromGitHub {
     owner = "audacity";
     repo = "audacity";
     rev = "Audacity-${version}";
-    sha256 = "035qq2ff16cdl2cb9iply2bfjmhfl1dpscg79x6c9l0i9m8k41zj";
+    sha256 = "sha256-7KuCH8+d8ShRtb2R83uzuic1pfZa90u7SjNR3T3EEVc=";
   };
 
   patches = [
-    (fetchpatch {
-      url = "https://github.com/audacity/audacity/commit/7f8135e112a0e1e8e906abab9339680d1e491441.patch";
-      sha256 = "0zp2iydd46analda9cfnbmzdkjphz5m7dynrdj5qdnmq6j3px9fw";
-      name = "audacity_xdg_paths.patch";
-    })
+    # https://github.com/audacity/audacity/pull/831
+    ./audacity_xdg_paths.patch
   ];
 
   postPatch = ''
     touch src/RevisionIdent.h
   '' + lib.optionalString stdenv.isLinux ''
-    substituteInPlace src/FileNames.cpp \
+    substituteInPlace libraries/lib-files/FileNames.cpp \
       --replace /usr/include/linux/magic.h ${linuxHeaders}/include/linux/magic.h
   '';
 
@@ -163,6 +153,8 @@ stdenv.mkDerivation rec {
   ];
 
   cmakeFlags = [
+    "-Daudacity_conan_allow_prebuilt_binaries=Off"
+    "-Daudacity_conan_enabled=Off"
     "-Daudacity_use_ffmpeg=linked"
     "-DDISABLE_DYNAMIC_LOADING_FFMPEG=ON"
   ];
