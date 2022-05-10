@@ -1,4 +1,4 @@
-{ lib, stdenv, fetchFromGitHub, makeDesktopItem, makeWrapper, ant, jdk, jre, gtk2, glib, xorg, Cocoa }:
+{ lib, stdenv, fetchFromGitHub, makeDesktopItem, makeWrapper, wrapGAppsHook, ant, jdk, jre, gtk2, glib, xorg, Cocoa }:
 
 let
   _version = "2.10.1";
@@ -24,9 +24,11 @@ stdenv.mkDerivation rec {
   pname = "jameica";
   inherit version;
 
-  nativeBuildInputs = [ ant jdk makeWrapper ];
+  nativeBuildInputs = [ ant jdk makeWrapper wrapGAppsHook ];
   buildInputs = lib.optionals stdenv.isLinux [ gtk2 glib xorg.libXtst ]
                 ++ lib.optional stdenv.isDarwin Cocoa;
+
+  dontWrappGApps = true;
 
   src = fetchFromGitHub {
     owner = "willuhn";
@@ -59,7 +61,9 @@ stdenv.mkDerivation rec {
         lib.optionalString stdenv.isDarwin ''-Xdock:name="Jameica" -XstartOnFirstThread''
       } de.willuhn.jameica.Main" \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath buildInputs} \
-      --chdir "$out/share/java/"
+      --chdir "$out/share/java/" \
+      --run "cd $out/share/java/"
+      "''${gappsWrapperArgs[@]}"
   '';
 
   meta = with lib; {
